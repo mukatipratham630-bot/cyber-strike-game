@@ -1,0 +1,15 @@
+
+{
+  "name": "CYBER STRIKE",
+  "short_name": "CYBER STRIKE",
+  "description": "CYBER STRIKE Space Battle Game",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#020817",
+  "theme_color": "#020817"
+}
+CYBER STRIKE/
+├── index.html
+└── manifest.json

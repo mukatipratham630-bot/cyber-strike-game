@@ -1,0 +1,209 @@
+
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>CYBER STRIKE</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#020817;color:white;font-family:Arial;overflow:hidden;touch-action:none}
+canvas{display:block;width:100vw;height:100dvh}
+#hud{position:fixed;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;pointer-events:none;z-index:2;gap:5px}
+.item{background:#071b30dd;border:1px solid #42eaff;border-radius:9px;padding:8px;font-size:13px;color:#42eaff;font-weight:bold}
+.panel{position:fixed;inset:0;background:#020817ed;display:flex;align-items:center;justify-content:center;flex-direction:column;z-index:5;text-align:center;padding:20px}
+h1{color:#42eaff;text-shadow:0 0 18px #00cfff;font-size:36px}
+button{padding:13px 22px;margin:7px;border:1px solid #42eaff;border-radius:10px;background:#092d48;color:white;font-size:16px;font-weight:bold}
+button:active{background:#087da0}
+#over{display:none}
+#lobby{display:flex}
+.jet{font-size:35px;margin:8px}
+.small{font-size:13px;color:#9bc8df}
+</style>
+</head>
+  <link rel="manifest" href="./manifest.json">
+<meta name="theme-color" content="#020817">
+<body>
+<canvas id="game"></canvas>
+
+<div id="hud">
+ <div class="item">🌌 LEVEL <span id="level">1</span></div>
+ <div class="item">⭐ <span id="score">0</span></div>
+ <div class="item">❤️ <span id="lives">3</span></div>
+ <div class="item">🪙 <span id="coins">0</span></div>
+</div>
+
+<div id="lobby" class="panel">
+<h1>🚀 CYBER STRIKE</h1>
+<p>SPACE BATTLE</p>
+<div class="jet">🛸</div>
+<p id="jetName">FALCON</p>
+<p class="small" id="jetInfo">Fire Rate: 5 shots/sec</p>
+<button onclick="startGame()">▶ START GAME</button>
+<button onclick="changeJet()">CHANGE JET</button>
+<p class="small">Move left/right by touching the screen. Hold to fire.</p>
+</div>
+
+<div id="over" class="panel">
+<h1>💀 GAME OVER</h1>
+<h2>अरे बेटा! तुमसे ना हो पाएगा! 😂</h2>
+<p id="finalScore"></p>
+<button onclick="showLobby()">🏠 BACK TO LOBBY</button>
+<button onclick="startGame()">🔄 RESTART GAME</button>
+</div>
+
+<script>
+const canvas=document.getElementById("game");
+const ctx=canvas.getContext("2d");
+let W,H,playing=false,level=1,score=0,lives=3,coins=0;
+let player,shots=[],enemies=[],enemyShots=[],boss=null,particles=[];
+let last=0,spawn=0,bossDone=false,jet=0,fire=0;
+const jets=[
+["FALCON",5],["PHANTOM",6],["SHADOW",7],["THUNDER",8],
+["VIPER",9],["NOVA",10],["TITAN",12],["INFINITY",15]
+];
+function resize(){W=canvas.width=innerWidth*devicePixelRatio;H=canvas.height=innerHeight*devicePixelRatio;ctx.setTransform(1,0,0,1,0,0)}
+addEventListener("resize",resize);resize();
+
+function updateHUD(){
+ document.getElementById("level").textContent=level;
+ document.getElementById("score").textContent=score;
+ document.getElementById("lives").textContent=lives;
+ document.getElementById("coins").textContent=coins;
+}
+function changeJet(){
+ jet=(jet+1)%jets.length;
+ document.getElementById("jetName").textContent=jets[jet][0];
+ document.getElementById("jetInfo").textContent="Fire Rate: "+jets[jet][1]+" shots/sec";
+}
+function showLobby(){
+ playing=false;
+ document.getElementById("over").style.display="none";
+ document.getElementById("lobby").style.display="flex";
+}
+function startGame(){
+ level=1;score=0;lives=3;shots=[];enemies=[];enemyShots=[];particles=[];boss=null;bossDone=false;
+ player={x:W/2,y:H*.82};
+ document.getElementById("lobby").style.display="none";
+ document.getElementById("over").style.display="none";
+ playing=true;last=performance.now();updateHUD();
+ requestAnimationFrame(loop);
+}
+function gameOver(){
+ playing=false;
+ document.getElementById("finalScore").textContent="Score: "+score+" | Level: "+level;
+ document.getElementById("over").style.display="flex";
+ if("speechSynthesis" in window){
+  speechSynthesis.cancel();
+  let m=new SpeechSynthesisUtterance("अरे बेटा! तुमसे नहीं हो पाएगा!");
+  m.lang="hi-IN";m.rate=.8;m.pitch=.7;
+  speechSynthesis.speak(m);
+ }
+}
+let pointerDown=false;
+function move(e){
+ if(!playing)return;
+ let r=canvas.getBoundingClientRect();
+ player.x=(e.clientX-r.left)*devicePixelRatio;
+}
+canvas.addEventListener("pointerdown",e=>{pointerDown=true;move(e)});
+canvas.addEventListener("pointermove",e=>{if(e.buttons||pointerDown)move(e)});
+addEventListener("pointerup",()=>pointerDown=false);
+addEventListener("keydown",e=>{
+ if(!playing)return;
+ if(e.key==="ArrowLeft"||e.key==="a")player.x-=35;
+ if(e.key==="ArrowRight"||e.key==="d")player.x+=35;
+ if(e.code==="Space")pointerDown=true;
+});
+addEventListener("keyup",e=>{if(e.code==="Space")pointerDown=false});
+
+function circle(x,y,r,color){
+ ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
+}
+function drawPlayer(){
+ ctx.save();ctx.translate(player.x,player.y);
+ ctx.fillStyle="#42eaff";ctx.shadowBlur=18;ctx.shadowColor="#42eaff";
+ ctx.beginPath();ctx.moveTo(0,-25);ctx.lineTo(18,18);ctx.lineTo(0,10);ctx.lineTo(-18,18);ctx.closePath();ctx.fill();
+ ctx.fillStyle="#fff";ctx.fillRect(-3,5,6,15);
+ ctx.restore();
+}
+function spawnEnemy(){
+ enemies.push({x:Math.random()*W,y:-30,hp:2+Math.floor(level/3),speed:(2+level*.15)*devicePixelRatio,t:0});
+}
+function makeBoss(){
+ boss={x:W/2,y:100*devicePixelRatio,hp:25+level*5,max:25+level*5,dir:1};
+}
+function loop(t){
+ if(!playing)return;
+ let dt=Math.min((t-last)/16.67,2);last=t;
+ ctx.clearRect(0,0,W,H);
+ // stars
+ for(let i=0;i<45;i++){
+  let x=(i*173)%W,y=(i*271+t*.035)%H;
+  circle(x,y,1.3*devicePixelRatio,"#7896bd");
+ }
+ if(pointerDown){
+  fire+=dt;
+  if(fire>60/jets[jet][1]){
+   shots.push({x:player.x,y:player.y-20*devicePixelRatio,speed:10*devicePixelRatio});
+   fire=0;
+  }
+ }
+ player.x=Math.max(20*devicePixelRatio,Math.min(W-20*devicePixelRatio,player.x));
+ drawPlayer();
+
+ for(let s of shots){s.y-=s.speed*dt;circle(s.x,s.y,4*devicePixelRatio,"#42eaff")}
+ shots=shots.filter(s=>s.y>0);
+
+ spawn+=dt;
+ if(spawn>Math.max(15,55-level*2)){spawn=0;spawnEnemy()}
+ if(level%5===0&&!boss&&!bossDone)makeBoss();
+
+ enemies.forEach(e=>{
+  e.y+=e.speed*dt;e.t+=dt;
+  circle(e.x,e.y,13*devicePixelRatio,"#ff476d");
+  if(e.t>65){enemyShots.push({x:e.x,y:e.y,speed:4*devicePixelRatio});e.t=0}
+  shots.forEach(s=>{
+   if(Math.hypot(s.x-e.x,s.y-e.y)<17*devicePixelRatio){e.hp--;s.y=-999}
+  });
+  if(e.hp<=0){score+=10;coins++;e.y=H+100}
+  if(e.y>H+20){e.y=H+100}
+ });
+ enemies=enemies.filter(e=>e.y<H+50);
+
+ enemyShots.forEach(s=>{
+  s.y+=s.speed*dt;circle(s.x,s.y,5*devicePixelRatio,"#ff4b65");
+  if(Math.hypot(s.x-player.x,s.y-player.y)<20*devicePixelRatio){
+   s.y=H+100;lives--;updateHUD();if(lives<=0)gameOver();
+  }
+ });
+ enemyShots=enemyShots.filter(s=>s.y<H+20);
+
+ if(boss){
+  boss.x+=boss.dir*3*devicePixelRatio*dt;
+  if(boss.x>W-60||boss.x<60)boss.dir*=-1;
+  ctx.fillStyle="#b600ff";ctx.fillRect(boss.x-45,boss.y-25,90,50);
+  ctx.fillStyle="#fff";ctx.fillRect(boss.x-30,boss.y-5,60,7);
+  ctx.fillStyle="#ff334f";ctx.fillRect(boss.x-45,boss.y-38,90*(boss.hp/boss.max),6);
+  shots.forEach(s=>{
+   if(Math.abs(s.x-boss.x)<50*devicePixelRatio&&Math.abs(s.y-boss.y)<35*devicePixelRatio){boss.hp--;s.y=-999}
+  });
+  if(Math.random()<.025*dt){
+   for(let i=-1;i<=1;i++)enemyShots.push({x:boss.x+i*20*devicePixelRatio,y:boss.y+20,speed:4*devicePixelRatio});
+  }
+  if(boss.hp<=0){
+   score+=100;coins+=100+level*10;boss=null;bossDone=true;
+   level++;updateHUD();
+  }
+ }
+ if(bossDone&&level%5!==0&&level>1)bossDone=false;
+ if(level%5!==0&&score>=level*100+100){
+  level++;updateHUD();
+ }
+ updateHUD();
+ if(playing)requestAnimationFrame(loop);
+}
+updateHUD();
+</script>
+</body>
+</html>
