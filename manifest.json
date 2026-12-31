@@ -1,11 +1,13 @@
 {
-  "background_color": "#ffffff",
-  "dir": "ltr",
+  "id": "/cyber-strike-game/",
+  "name": "CYBER STRIKE",
+  "short_name": "CYBER STRIKE",
+  "description": "An exciting space shooter game with fighter jets, enemies, endless levels and boss battles.",
+  "start_url": "/cyber-strike-game/",
+  "scope": "/cyber-strike-game/",
   "display": "standalone",
-  "name": "mukatipratham630-bot.github",
-  "orientation": "any",
-  "scope": "/",
-  "short_name": "mukatipratham630-bot.github",
-  "start_url": "/",
-  "theme_color": "#020817",
-  "id": "/cyber-strike-game/"
+  "orientation": "landscape",
+  "background_color": "#020817",
+  "theme_color": "#020817"
+}
+  
