@@ -2,11 +2,19 @@
   "id": "/cyber-strike-game/",
   "name": "CYBER STRIKE",
   "short_name": "CYBER STRIKE",
-  "description": "An exciting space shooter game with fighter jets, enemies, endless levels and boss battles.",
+  "description": "CYBER STRIKE Space Battle Game",
   "start_url": "/cyber-strike-game/",
   "scope": "/cyber-strike-game/",
   "display": "standalone",
   "orientation": "landscape",
   "background_color": "#020817",
-  "theme_color": "#020817"
+  "theme_color": "#020817",
+  "icons": [
+    {
+      "src": "./icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
 }
